@@ -1,10 +1,9 @@
 name: Recolectar VisMet (CR2)
 
 on:
-  schedule:
-    # Cada 30 min (UTC), a los :17 y :47 para no coincidir con las horas en punto, cuando VisMet cierra la hora.
-    # GitHub puede atrasar las ejecuciones programadas varios minutos.
-    - cron: "17,47 * * * *"
+  # PAUSADO (6-dic-2026): VisMet se recolecta ahora en su propio repositorio, andes-vismet-datos.
+  # schedule:
+  #   - cron: "17,47 * * * *"
   workflow_dispatch:
 
 permissions:

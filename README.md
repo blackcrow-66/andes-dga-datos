@@ -13,7 +13,7 @@ de consultar sitios lentos. Ver [Uso y atribución](#uso-y-atribución).
 
 | Fuente | Estado | Archivo |
 |---|---|---|
-| **CR2 VisMet** (lluvia y temperatura por hora de estaciones DGA) | **Activa**, cada 30 min | `data/vismet.json` |
+| **CR2 VisMet** (lluvia y temperatura por hora de estaciones DGA) | **Activa**, cada 30 min, en [andes-vismet-datos](https://github.com/blackcrow-66/andes-vismet-datos) | `data/vismet.json` (aquí, congelado) |
 | **DGASAT** (snia.mop.gob.cl) | **Pausada** desde el 6-dic-2026 | `data/latest.json` (congelado) |
 
 DGASAT agregó un reCAPTCHA a su formulario y su servicio responde con frecuencia
@@ -47,7 +47,9 @@ octubre de 2026: 9,1 mm entre 15 y 16 h el 8-oct (aluvión cerca de las 17 h) y 
 22 h el 26-oct (desborde en la noche). Estero Arrayán en La Montosa no se incluye: su pluviómetro marca
 0 y su caudal oscila sin relación con la lluvia.
 
-## Recolector de VisMet (CR2, activo)
+## Recolector de VisMet (CR2): se mudó
+
+Desde el 6-dic-2026 vive en su propio repositorio, [andes-vismet-datos](https://github.com/blackcrow-66/andes-vismet-datos). Lo que sigue describe lo mismo, y el archivo y el workflow de este repositorio quedaron pausados (solo manual).
 
 [VisMet](https://vismet.cr2.cl) (Centro de Ciencia del Clima y la Resiliencia, U. de Chile) reúne la lluvia
 y la temperatura por hora de unas 1.900 estaciones, entre ellas varias de la DGA, y ofrece un CSV público
