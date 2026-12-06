@@ -1,9 +1,11 @@
 name: Recolectar DGA
 
 on:
-  schedule:
-    # Cada 30 min (UTC). GitHub puede atrasar las ejecuciones programadas varios minutos.
-    - cron: "7,37 * * * *"
+  # PAUSADO (6-dic-2026): el formulario de la DGA ahora pide un reCAPTCHA y bloquea el acceso automatico.
+  # Para reanudar, descomentar y tener antes acceso oficial a los datos.
+  # schedule:
+  #   # Cada 30 min (UTC). GitHub puede atrasar las ejecuciones programadas varios minutos.
+  #   - cron: "7,37 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -113,8 +113,9 @@ def groups() -> list:
 def fetch_graph(end: dt.date, series: list, timeout: float = 300) -> str:
     jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-    # Sin User-Agent propio: desde nov-2026 la DGA responde 403 a cualquier valor distinto del de
-    # urllib (probado con uno descriptivo y con uno tipo Mozilla) y el recolector quedo un mes sin datos.
+    # Se identifica como lo que es. Desde nov-2026 la DGA responde 403 a este User-Agent y, en dic-2026, el
+    # formulario ya muestra un reCAPTCHA: no se esquivan, se pide acceso oficial a los datos.
+    opener.addheaders = [("User-Agent", "andes-weather-dga-collector/1.0")]
     codes = list(dict.fromkeys(s[1] for s in series))
     codes += ["-1"] * (3 - len(codes))
     opener.open(BASE + "dgasat_param.jsp?param=1", timeout=timeout).read()
