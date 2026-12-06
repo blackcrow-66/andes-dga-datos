@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-06T16:38-03:00",
+ "generado": "2026-12-06T19:04-03:00",
  "fuente": "CR2 VisMet (vismet.cr2.cl), datos de la DGA",
  "estaciones": [
   {
@@ -8,7 +8,7 @@
    "nombre": "Quebrada de Ramón 1",
    "altitud_m": 1110,
    "tipo": "rain",
-   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "ultima_medicion": "2026-12-06T19:04-03:00",
    "lluvia_ultima_hora_mm": 0.0,
    "lluvia_24h_mm": 0.0
   },
@@ -18,7 +18,7 @@
    "nombre": "Quebrada de Ramón en recinto EMOS",
    "altitud_m": 846,
    "tipo": "rain",
-   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "ultima_medicion": "2026-12-06T19:00-03:00",
    "lluvia_ultima_hora_mm": 0.0,
    "lluvia_24h_mm": 0.0
   },
@@ -28,7 +28,7 @@
    "nombre": "Cerro Calán",
    "altitud_m": 848,
    "tipo": "rain",
-   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "ultima_medicion": "2026-12-06T19:00-03:00",
    "lluvia_ultima_hora_mm": 0.0,
    "lluvia_24h_mm": 0.0
   },
@@ -39,7 +39,7 @@
    "altitud_m": 2452,
    "tipo": "rain",
    "cordillera": true,
-   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "ultima_medicion": "2026-12-06T19:00-03:00",
    "lluvia_ultima_hora_mm": 0.0,
    "lluvia_24h_mm": 0.0
   },
@@ -50,7 +50,7 @@
    "altitud_m": 2703,
    "tipo": "rain",
    "cordillera": true,
-   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "ultima_medicion": "2026-12-06T19:04-03:00",
    "lluvia_ultima_hora_mm": 0.0,
    "lluvia_24h_mm": 0.0
   },
@@ -61,7 +61,7 @@
    "altitud_m": 3000,
    "tipo": "rain",
    "cordillera": true,
-   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "ultima_medicion": "2026-12-06T19:00-03:00",
    "lluvia_ultima_hora_mm": 0.0,
    "lluvia_24h_mm": 0.0
   },
@@ -72,8 +72,8 @@
    "altitud_m": 2452,
    "tipo": "temp",
    "unidad": "°C",
-   "ultima_medicion": "2026-12-06T16:38-03:00",
-   "valor": 13.5
+   "ultima_medicion": "2026-12-06T19:00-03:00",
+   "valor": 13.4
   },
   {
    "id": "vismet_la_parva_temp",
@@ -82,8 +82,8 @@
    "altitud_m": 2703,
    "tipo": "temp",
    "unidad": "°C",
-   "ultima_medicion": "2026-12-06T16:38-03:00",
-   "valor": 12.7
+   "ultima_medicion": "2026-12-06T19:04-03:00",
+   "valor": 11.1
   },
   {
    "id": "vismet_termas_del_plomo_temp",
