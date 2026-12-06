@@ -1,14 +1,28 @@
-# Datos DGA para Andes Weather
+# Datos de estaciones para Andes Weather
 
-Copia automática de estaciones de la Dirección General de Aguas (DGASAT,
-https://snia.mop.gob.cl/dgasat/) en la precordillera y la cordillera de Santiago, para la alerta de
-quebradas y la tarjeta de cordillera de Andes Weather.
+Copia automática de datos públicos de estaciones de la precordillera y la cordillera de Santiago, para la
+alerta de quebradas y la tarjeta de cordillera de Andes Weather, una
+aplicación Android de uso familiar, sin fines de lucro y sin publicidad.
 
-> **Estado: PAUSADO (diciembre 2026).** DGASAT agregó un reCAPTCHA a su formulario y su servicio
-> responde con frecuencia `500 SOAPFaultException: A timeout occurred`. El recolector **no intenta
-> evadir el CAPTCHA**: la programación automática (`schedule`) está comentada en
-> `.github/workflows/collect.yml` y solo se puede lanzar a mano (`workflow_dispatch`). Se está pidiendo
-> a la DGA un acceso programático oficial. Mientras tanto la app avisa que estos datos no llegan.
+**Los datos no son nuestros.** Las mediciones pertenecen a la Dirección General de Aguas (DGA, Ministerio
+de Obras Públicas) y a quienes las redistribuyen (Centro de Ciencia del Clima y la Resiliencia, CR2). Este
+repositorio no es un servicio de datos: existe para que la app del teléfono baje un archivo pequeño en vez
+de consultar sitios lentos. Ver [Uso y atribución](#uso-y-atribución).
+
+## Estado (diciembre 2026)
+
+| Fuente | Estado | Archivo |
+|---|---|---|
+| **CR2 VisMet** (lluvia y temperatura por hora de estaciones DGA) | **Activa**, cada 30 min | `data/vismet.json` |
+| **DGASAT** (snia.mop.gob.cl) | **Pausada** desde el 6-dic-2026 | `data/latest.json` (congelado) |
+
+DGASAT agregó un reCAPTCHA a su formulario y su servicio responde con frecuencia
+`500 SOAPFaultException: A timeout occurred`. El recolector **no intenta evadir el CAPTCHA**: la
+programación automática (`schedule`) está comentada en `.github/workflows/collect.yml` y solo se puede
+lanzar a mano (`workflow_dispatch`). Mientras tanto la app avisa que esos datos no llegan y usa VisMet,
+RedMeteo y el pronóstico.
+
+## Recolector de DGASAT (pausado)
 
 | Serie | Estación DGA | Qué mide |
 |---|---|---|
@@ -33,7 +47,7 @@ octubre de 2026: 9,1 mm entre 15 y 16 h el 8-oct (aluvión cerca de las 17 h) y 
 22 h el 26-oct (desborde en la noche). Estero Arrayán en La Montosa no se incluye: su pluviómetro marca
 0 y su caudal oscila sin relación con la lluvia.
 
-## VisMet (CR2): el reemplazo que sí funciona
+## Recolector de VisMet (CR2, activo)
 
 [VisMet](https://vismet.cr2.cl) (Centro de Ciencia del Clima y la Resiliencia, U. de Chile) reúne la lluvia
 y la temperatura por hora de unas 1.900 estaciones, entre ellas varias de la DGA, y ofrece un CSV público
@@ -85,5 +99,19 @@ Para probar en el computador:
 python collector/dga_collect.py data
 ```
 
-Datos de la DGA, Ministerio de Obras Públicas de Chile. Se publican sin modificar, salvo el cálculo de
-lluvia por hora.
+## Uso y atribución
+
+- **Origen:** datos de la Dirección General de Aguas (Ministerio de Obras Públicas de Chile), leídos de
+  DGASAT hasta el 6-dic-2026 y, desde entonces, de [CR2 VisMet](https://vismet.cr2.cl) (Centro de Ciencia
+  del Clima y la Resiliencia, Universidad de Chile). Se publican sin modificar, salvo el cálculo de lluvia
+  por hora y el resumen de las últimas horas.
+- **Uso previsto:** alimentar una aplicación familiar sin fines de lucro. No se vende ni se ofrece como
+  servicio, y no hay garantía de continuidad ni de exactitud: **no uses estos archivos para decisiones de
+  seguridad**; para emergencias, SENAPRED y la DMC.
+- **No es para comercializar.** Si reutilizas estos archivos, cita a la DGA y a CR2 como fuente y no los
+  revendas ni los presentes como un producto propio. Los archivos de este repositorio **no tienen
+  licencia de reutilización**: los derechos sobre los datos originales son de sus titulares.
+- **Retiro:** si la DGA, CR2 u otro titular pide retirar o limitar estos datos, se retiran de inmediato
+  (abre un *issue* o escribe al autor del repositorio).
+- **Trato con las fuentes:** se consulta a VisMet con pocas peticiones (4 a 6 cada 30 min, con pausa) y un
+  User-Agent que identifica este repositorio; no se evade ningún CAPTCHA ni control de acceso.
