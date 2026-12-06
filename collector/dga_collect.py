@@ -71,7 +71,12 @@ STALE_HOURS = 3
 MOUNTAIN_STALE_HOURS = 8
 # Si aparece un problema nuevo el workflow termina en rojo una vez (GitHub avisa por correo).
 ALERT_FILE = ".aviso"
-TIMEOUT_S = 600
+# Cada peticion espera como mucho esto (la mas lenta, Arrayan, tardaba ~200 s en octubre).
+TIMEOUT_S = 300
+# Tope de toda la ejecucion: el workflow se cancela a los 45 min y no publica nada. Pasado el tope no se
+# inicia otra consulta y se publica lo que llego; los ~12 min de margen son para guardar y subir.
+BUDGET_S = 33 * 60
+MIN_QUERY_S = 60
 RETRIES = 3
 # Grupo con varias estaciones: menos intentos conjuntos y luego uno o dos por estacion.
 GROUP_RETRIES = 2
@@ -105,17 +110,17 @@ def groups() -> list:
     return out
 
 
-def fetch_graph(end: dt.date, series: list) -> str:
+def fetch_graph(end: dt.date, series: list, timeout: float = 300) -> str:
     jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
     # Sin User-Agent propio: desde nov-2026 la DGA responde 403 a cualquier valor distinto del de
     # urllib (probado con uno descriptivo y con uno tipo Mozilla) y el recolector quedo un mes sin datos.
     codes = list(dict.fromkeys(s[1] for s in series))
     codes += ["-1"] * (3 - len(codes))
-    opener.open(BASE + "dgasat_param.jsp?param=1", timeout=TIMEOUT_S).read()
+    opener.open(BASE + "dgasat_param.jsp?param=1", timeout=timeout).read()
     form = {"accion": "refresca", "param": "1", "EsDL1": "0", "EsDL2": "0", "EsDL3": "0", "UserID": "nobody"}
     form.update({f"estacion{i + 1}": c for i, c in enumerate(codes)})
-    opener.open(BASE + "dgasat_param_1.jsp", urllib.parse.urlencode(form).encode(), timeout=TIMEOUT_S).read()
+    opener.open(BASE + "dgasat_param_1.jsp", urllib.parse.urlencode(form).encode(), timeout=timeout).read()
     day = end.strftime("%d/%m/%Y")
     data = [(f"estacion{i + 1}", c) for i, c in enumerate(codes)]
     data += [("parametros", f"{code}_{pid}_{name}") for _, code, pid, name, _ in series]
@@ -123,7 +128,7 @@ def fetch_graph(end: dt.date, series: list) -> str:
              ("tiporep", "I"), ("period", "1d"), ("fechaInicioTabla", day), ("fechaFinTabla", day),
              ("UserID", "nobody"), ("EsDL1", "0"), ("EsDL2", "0"), ("EsDL3", "0")]
     body = urllib.parse.urlencode(data, encoding="latin-1").encode()
-    return opener.open(BASE + "dgasat_param_graficos.jsp", body, timeout=TIMEOUT_S).read().decode("latin-1")
+    return opener.open(BASE + "dgasat_param_graficos.jsp", body, timeout=timeout).read().decode("latin-1")
 
 
 POINT = re.compile(
@@ -189,13 +194,20 @@ def iso(when: dt.datetime) -> str:
     return when.replace(tzinfo=TZ).isoformat(timespec="minutes")
 
 
-def latest(series: dict, now: dt.datetime) -> dict:
+def latest(series: dict, now: dt.datetime, previous: dict = None) -> dict:
     since = now - dt.timedelta(hours=LATEST_HOURS)
     result = {"generado": iso(now), "fuente": "DGA DGASAT (snia.mop.gob.cl)", "estaciones": []}
     for sid, code, _, _, kind in SERIES:
         points = series.get(sid) or {}
         entry = {"id": sid, "codigo": code, **STATIONS[code], "tipo": kind}
         if not points:
+            # La DGA falla a ratos (dic-2026): si esta serie ya estaba publicada se conserva su ultima
+            # entrada, que la app descarta sola cuando es muy vieja. Asi una consulta fallida no borra
+            # lo que ya se sabia de las demas estaciones.
+            old = (previous or {}).get(sid)
+            if old and old.get("ultima_medicion"):
+                result["estaciones"].append(old)
+                continue
             entry["sin_datos"] = True
             result["estaciones"].append(entry)
             continue
@@ -294,42 +306,58 @@ def check_health(folder: str, series: dict, now: dt.datetime) -> None:
             f.write(text + "\n")
 
 
-def fetch_series(today: dt.date, group: list, retries: int):
-    """{id de serie: puntos} de las series del grupo, o None si todos los intentos fallaron."""
+def fetch_series(today: dt.date, group: list, retries: int, deadline: float):
+    """{id de serie: puntos} de las series del grupo, o None si todos los intentos fallaron.
+
+    Pasado [deadline] no se inicia ninguna consulta nueva, y cada una espera como mucho lo que queda.
+    """
     names = ", ".join(s[0] for s in group)
     for attempt in range(1, retries + 1):
+        left = deadline - time.time()
+        if left < MIN_QUERY_S:
+            print(f"Sin tiempo para consultar ({names}): se agoto el tope de {BUDGET_S // 60} min.")
+            return None
         try:
             started = time.time()
-            html = fetch_graph(today, group)
+            html = fetch_graph(today, group, min(TIMEOUT_S, left))
             print(f"DGA respondio en {time.time() - started:.0f} s ({len(html) // 1024} KB): {names}")
             return {k: v for k, v in parse(html).items() if k in {s[0] for s in group}}
         except Exception as e:  # noqa: BLE001 - se reintenta cualquier falla de red
             print(f"intento {attempt} fallo ({names}): {e}")
-            if attempt < retries:
+            if attempt < retries and deadline - time.time() > 30 * attempt + MIN_QUERY_S:
                 time.sleep(30 * attempt)
     return None
+
+
+def collect_group(today: dt.date, group: list, deadline: float) -> dict:
+    """Las series de un grupo de consultas, con los reintentos de cada caso."""
+    by_station = {}
+    for s in group:
+        by_station.setdefault(s[1], []).append(s)
+    if len(by_station) == 1:
+        return fetch_series(today, group, RETRIES, deadline) or {}
+    # La DGA a veces responde 500 a una consulta conjunta que por separado si funciona (nov-2026):
+    # pocos reintentos del grupo y despues una consulta por estacion, para no pasar el limite del workflow.
+    got = fetch_series(today, group, GROUP_RETRIES, deadline)
+    if got is None:
+        print("Consulta conjunta fallida: se pide cada estacion por separado.")
+        got = {}
+        for station in by_station.values():
+            got.update(fetch_series(today, station, STATION_RETRIES, deadline) or {})
+    return got
 
 
 def main() -> int:
     folder = sys.argv[1] if len(sys.argv) > 1 else "data"
     today = dt.datetime.now(TZ).date()
     series = {}
-    for group in groups():
-        by_station = {}
-        for s in group:
-            by_station.setdefault(s[1], []).append(s)
-        if len(by_station) == 1:
-            series.update(fetch_series(today, group, RETRIES))
-            continue
-        # La DGA a veces responde 500 a una consulta conjunta que por separado si funciona (nov-2026):
-        # pocos reintentos del grupo y despues una consulta por estacion, para no pasar el limite del workflow.
-        got = fetch_series(today, group, GROUP_RETRIES)
-        if got is None:
-            print("Consulta conjunta fallida: se pide cada estacion por separado.")
-            got = {}
-            for station in by_station.values():
-                got.update(fetch_series(today, station, STATION_RETRIES) or {})
-        series.update(got)
+    deadline = time.time() + BUDGET_S
+    # Una tras otra: la DGA responde 500 cuando recibe varias consultas pesadas a la vez (dic-2026,
+    # probado en paralelo). La cordillera va primero porque responde en menos de un minuto; las
+    # quebradas pueden tardar o fallar, y el tope de tiempo deja publicar lo que si llego.
+    ordered = sorted(groups(), key=lambda g: g[0][4] not in MOUNTAIN_KINDS)
+    for group in ordered:
+        series.update(collect_group(today, group, deadline))
     now = dt.datetime.now(TZ).replace(tzinfo=None, second=0, microsecond=0)
     os.makedirs(folder, exist_ok=True)
     # Una consulta fallida deja sus series "sin_datos" en latest.json; las demas se publican igual.
@@ -340,8 +368,16 @@ def main() -> int:
             added = merge_csv(folder, sid, points)
             last = max(points).isoformat(timespec="minutes") if points else "-"
             print(f"{sid}: {len(points)} mediciones, {added} nuevas, ultima {last}")
-        with open(os.path.join(folder, "latest.json"), "w", encoding="utf-8") as f:
-            json.dump(latest(series, now), f, ensure_ascii=False, separators=(",", ":"))
+        path = os.path.join(folder, "latest.json")
+        previous = {}
+        if os.path.exists(path):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    previous = {e["id"]: e for e in json.load(f).get("estaciones", [])}
+            except (OSError, ValueError, KeyError):
+                previous = {}
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(latest(series, now, previous), f, ensure_ascii=False, separators=(",", ":"))
     check_health(folder, series, now)
     return 0
 
