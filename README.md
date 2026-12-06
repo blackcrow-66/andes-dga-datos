@@ -33,7 +33,31 @@ octubre de 2026: 9,1 mm entre 15 y 16 h el 8-oct (aluvión cerca de las 17 h) y 
 22 h el 26-oct (desborde en la noche). Estero Arrayán en La Montosa no se incluye: su pluviómetro marca
 0 y su caudal oscila sin relación con la lluvia.
 
+## VisMet (CR2): el reemplazo que sí funciona
+
+[VisMet](https://vismet.cr2.cl) (Centro de Ciencia del Clima y la Resiliencia, U. de Chile) reúne la lluvia
+y la temperatura por hora de unas 1.900 estaciones, entre ellas varias de la DGA, y ofrece un CSV público
+sin clave. `collector/vismet_collect.py` (`.github/workflows/vismet.yml`, cada 30 min) lo pide 4 a 6 veces
+(~200 KB cada una, con pausa entre ellas, identificándose en el User-Agent) y publica en `data/vismet.json`,
+con el mismo formato que `latest.json`, solo las estaciones que sirven:
+
+| Serie | Estación DGA | Qué publica |
+|---|---|---|
+| `vismet_ramon_1_lluvia` | Quebrada de Ramón 1 05730061-2 (1.110 m) | lluvia última hora y 24 h |
+| `vismet_ramon_emos_lluvia` | Q. de Ramón en recinto EMOS 05730008-6 (846 m) | ídem |
+| `vismet_calan_lluvia` | Cerro Calán 05730012-4 (848 m) | ídem |
+| `vismet_farellones_lluvia`, `vismet_la_parva_lluvia`, `vismet_termas_del_plomo_lluvia` | Farellones, La Parva, Termas del Plomo (`"cordillera": true`) | ídem |
+| `vismet_farellones_temp`, `vismet_la_parva_temp`, `vismet_termas_del_plomo_temp` | las mismas | temperatura (°C) |
+
+Antupirén, Q. de Macul, Parque El Arrayán, Laguna Negra y Ramón 2 no tienen datos en VisMet (4-dic-2026).
+Formato del CSV: `.../by-measure-type/<1 lluvia|2 temperatura>/by-timestamp/<hora UTC en epoch>/by-interval/<h>/sum/csv`;
+la etiqueta es la hora en que **empieza** la medición, el intervalo *n* suma las etiquetas *t-n+1 … t* (en
+temperatura eso suma las horas: se usa intervalo 1) y `Confianza` es el % de la hora con datos. La hora en
+curso viene a medias, así que la "lluvia de la última hora" es la mayor entre ella y la hora cerrada.
+
 ## Archivos
+
+- `data/vismet.json`: lo anterior (solo se reescribe si cambian los valores).
 
 - `data/latest.json`: últimas 48 h. Para la lluvia: mm por hora (la hora marca el **fin** de la hora,
   igual que Open-Meteo), lluvia de la última hora y de las últimas 24 h.

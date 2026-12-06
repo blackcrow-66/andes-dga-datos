@@ -1,0 +1,98 @@
+{
+ "generado": "2026-12-06T16:38-03:00",
+ "fuente": "CR2 VisMet (vismet.cr2.cl), datos de la DGA",
+ "estaciones": [
+  {
+   "id": "vismet_ramon_1_lluvia",
+   "codigo": "05730061-2",
+   "nombre": "Quebrada de Ramón 1",
+   "altitud_m": 1110,
+   "tipo": "rain",
+   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "lluvia_ultima_hora_mm": 0.0,
+   "lluvia_24h_mm": 0.0
+  },
+  {
+   "id": "vismet_ramon_emos_lluvia",
+   "codigo": "05730008-6",
+   "nombre": "Quebrada de Ramón en recinto EMOS",
+   "altitud_m": 846,
+   "tipo": "rain",
+   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "lluvia_ultima_hora_mm": 0.0,
+   "lluvia_24h_mm": 0.0
+  },
+  {
+   "id": "vismet_calan_lluvia",
+   "codigo": "05730012-4",
+   "nombre": "Cerro Calán",
+   "altitud_m": 848,
+   "tipo": "rain",
+   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "lluvia_ultima_hora_mm": 0.0,
+   "lluvia_24h_mm": 0.0
+  },
+  {
+   "id": "vismet_farellones_lluvia",
+   "codigo": "05720005-7",
+   "nombre": "Farellones",
+   "altitud_m": 2452,
+   "tipo": "rain",
+   "cordillera": true,
+   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "lluvia_ultima_hora_mm": 0.0,
+   "lluvia_24h_mm": 0.0
+  },
+  {
+   "id": "vismet_la_parva_lluvia",
+   "codigo": "05721019-2",
+   "nombre": "La Parva",
+   "altitud_m": 2703,
+   "tipo": "rain",
+   "cordillera": true,
+   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "lluvia_ultima_hora_mm": 0.0,
+   "lluvia_24h_mm": 0.0
+  },
+  {
+   "id": "vismet_termas_del_plomo_lluvia",
+   "codigo": "05703014-3",
+   "nombre": "Termas del Plomo",
+   "altitud_m": 3000,
+   "tipo": "rain",
+   "cordillera": true,
+   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "lluvia_ultima_hora_mm": 0.0,
+   "lluvia_24h_mm": 0.0
+  },
+  {
+   "id": "vismet_farellones_temp",
+   "codigo": "05720005-7",
+   "nombre": "Farellones",
+   "altitud_m": 2452,
+   "tipo": "temp",
+   "unidad": "°C",
+   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "valor": 13.5
+  },
+  {
+   "id": "vismet_la_parva_temp",
+   "codigo": "05721019-2",
+   "nombre": "La Parva",
+   "altitud_m": 2703,
+   "tipo": "temp",
+   "unidad": "°C",
+   "ultima_medicion": "2026-12-06T16:38-03:00",
+   "valor": 12.7
+  },
+  {
+   "id": "vismet_termas_del_plomo_temp",
+   "codigo": "05703014-3",
+   "nombre": "Termas del Plomo",
+   "altitud_m": 3000,
+   "tipo": "temp",
+   "unidad": "°C",
+   "sin_datos": true
+  }
+ ]
+}
