@@ -24,6 +24,9 @@ from zoneinfo import ZoneInfo
 BASE = "https://snia.mop.gob.cl/dgasat/pages/dgasat_param/"
 TZ = ZoneInfo("America/Santiago")
 RAIN = "Pptación Acum. (mm)"
+SNOW = "Altura de Nieve (cm)"
+WIND = "Velocidad del Vto. (m/s)"
+TEMP = "Temp.del Aire (ºC)"
 
 # id, codigo DGA, parametro (id DGA, nombre), tipo de serie
 SERIES = [
@@ -34,17 +37,38 @@ SERIES = [
     # Lo mas cercano a Quebrada Honda (no hay estacion DGA dentro de la cuenca).
     ("parque_arrayan_lluvia", "05722008-2", "3", RAIN, "rain"),
     ("cerro_calan_lluvia", "05730012-4", "3", RAIN, "rain"),
+    # Cordillera (dic-2026): nieve, viento y temperatura, una lectura por hora.
+    ("laguna_negra_nieve", "05703009-7", "72", SNOW, "snow"),
+    ("laguna_negra_viento", "05703009-7", "82", WIND, "wind"),
+    ("laguna_negra_temp", "05703009-7", "5", TEMP, "temp"),
+    ("farellones_nieve", "05720005-7", "72", SNOW, "snow"),
+    ("farellones_viento", "05720005-7", "82", WIND, "wind"),
+    ("farellones_temp", "05720005-7", "5", TEMP, "temp"),
+    ("la_parva_nieve", "05721019-2", "72", SNOW, "snow"),
+    ("la_parva_temp", "05721019-2", "5", TEMP, "temp"),
+    ("termas_del_plomo_nieve", "05703014-3", "72", SNOW, "snow"),
+    ("termas_del_plomo_viento", "05703014-3", "82", WIND, "wind"),
+    ("termas_del_plomo_temp", "05703014-3", "5", TEMP, "temp"),
 ]
+MOUNTAIN_KINDS = {"snow", "wind", "temp"}
+MAX_SERIES_PER_QUERY = 6
+UNITS = {"level": "m", "flow": "m3/s", "snow": "cm", "wind": "m/s", "temp": "°C"}
 STATIONS = {
     "05730013-2": {"nombre": "Antupirén"},
     "05730039-6": {"nombre": "Quebrada de Macul"},
     "05730008-6": {"nombre": "Quebrada de Ramón en recinto EMOS"},
     "05722008-2": {"nombre": "Parque El Arrayán"},
     "05730012-4": {"nombre": "Cerro Calán"},
+    "05703009-7": {"nombre": "Laguna Negra", "altitud_m": 2780},
+    "05720005-7": {"nombre": "Farellones"},
+    "05721019-2": {"nombre": "La Parva"},
+    "05703014-3": {"nombre": "Termas del Plomo"},
 }
 LATEST_HOURS = 48
 # Una serie de lluvia sin mediciones nuevas en este tiempo es un problema (estacion o DGA caida).
 STALE_HOURS = 3
+# Las de cordillera publican cada hora y sus sensores se congelan o se entierran: se les da mas margen.
+MOUNTAIN_STALE_HOURS = 8
 # Si aparece un problema nuevo el workflow termina en rojo una vez (GitHub avisa por correo).
 ALERT_FILE = ".aviso"
 TIMEOUT_S = 600
@@ -55,20 +79,37 @@ STATION_RETRIES = 2
 
 
 def groups() -> list:
-    """El formulario de la DGA acepta 3 estaciones por consulta: se agrupan las series en ese orden."""
-    out = []
+    """El formulario de la DGA acepta 3 estaciones por consulta: se agrupan las series en ese orden.
+
+    Las de cordillera van en grupos aparte: una consulta lenta de las quebradas no las arrastra.
+    Con mas de 6 series en una consulta la DGA descarta en silencio las de la ultima estacion
+    (dic-2026: 8 series pedidas, La Parva no llego), asi que ese es el tope.
+    """
+    by_station = {}
     for serie in SERIES:
-        if out and (serie[1] in {s[1] for s in out[-1]} or len({s[1] for s in out[-1]}) < 3):
-            out[-1].append(serie)
+        by_station.setdefault(serie[1], []).append(serie)
+    out = []
+    for station in by_station.values():
+        zone = station[0][4] in MOUNTAIN_KINDS
+        last = out[-1] if out else None
+        fits = (
+            last is not None
+            and (last[0][4] in MOUNTAIN_KINDS) == zone
+            and len({s[1] for s in last}) < 3
+            and len(last) + len(station) <= MAX_SERIES_PER_QUERY
+        )
+        if fits:
+            last.extend(station)
         else:
-            out.append([serie])
+            out.append(list(station))
     return out
 
 
 def fetch_graph(end: dt.date, series: list) -> str:
     jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-    opener.addheaders = [("User-Agent", "andes-weather-dga-collector/1.0")]
+    # Sin User-Agent propio: desde nov-2026 la DGA responde 403 a cualquier valor distinto del de
+    # urllib (probado con uno descriptivo y con uno tipo Mozilla) y el recolector quedo un mes sin datos.
     codes = list(dict.fromkeys(s[1] for s in series))
     codes += ["-1"] * (3 - len(codes))
     opener.open(BASE + "dgasat_param.jsp?param=1", timeout=TIMEOUT_S).read()
@@ -182,7 +223,11 @@ def latest(series: dict, now: dt.datetime) -> dict:
             entry["lluvia_24h_mm"] = rain_since(last_time - dt.timedelta(hours=24))
         else:
             entry["valor"] = points[last_time]
-            entry["unidad"] = "m" if kind == "level" else "m3/s"
+            entry["unidad"] = UNITS[kind]
+            if kind in ("wind", "temp"):
+                # La app solo usa el ultimo valor de viento y temperatura: sin serie el archivo pesa menos.
+                result["estaciones"].append(entry)
+                continue
             # Una lectura cada 10 min basta para seguir una crecida y mantiene liviano el archivo.
             buckets = {}
             for t, v in sorted(points.items()):
@@ -199,13 +244,15 @@ def problems(series: dict, now: dt.datetime) -> dict:
         return {"dga": "La DGA no respondió o su página cambió: no se obtuvo ninguna medición."}
     found = {}
     for sid, code, _, _, kind in SERIES:
-        if kind != "rain":
+        # Solo la nieve de cordillera avisa: viento y temperatura salen de la misma estacion.
+        if kind != "rain" and kind != "snow":
             continue
         name = STATIONS[code]["nombre"]
         points = series.get(sid) or {}
+        limit = MOUNTAIN_STALE_HOURS if kind == "snow" else STALE_HOURS
         if not points:
             found[sid] = f"{name}: la DGA no entregó mediciones."
-        elif now - max(points) > dt.timedelta(hours=STALE_HOURS):
+        elif now - max(points) > dt.timedelta(hours=limit):
             found[sid] = f"{name}: sin mediciones desde {max(points).strftime('%d-%m %H:%M')}."
     return found
 
