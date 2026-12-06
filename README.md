@@ -77,9 +77,10 @@ curso viene a medias, así que la "lluvia de la última hora" es la mayor entre 
   igual que Open-Meteo), lluvia de la última hora y de las últimas 24 h.
 - `data/health.json`: problemas actuales (serie de lluvia sin mediciones en 3 h, o la DGA sin
   responder) y desde cuándo.
-- `data/raw/<serie>/<AAAA-MM>.csv`: todas las mediciones tal como las entrega la DGA
-  (`hora_local` en hora de Chile, `valor`). La lluvia es un contador acumulado: la lluvia de un
-  período es la diferencia entre dos lecturas.
+- `data/raw/<serie>/<AAAA-MM>.csv`: el recolector de DGASAT los escribe en el computador de quien lo
+  ejecuta, pero **ya no se publican** (están en `.gitignore`; el 6-dic-2026 se retiraron del repositorio
+  público). Guardan todas las mediciones tal como las entrega la DGA (`hora_local` en hora de Chile,
+  `valor`); la lluvia es un contador acumulado y la de un período es la diferencia entre dos lecturas.
 
 ## Cómo funciona
 
